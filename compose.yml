@@ -1,0 +1,33 @@
+x-logging: &logging              # rotated, compact logs (default json-file grows forever)
+  driver: local
+  options:
+    max-size: "5m"
+    max-file: "3"
+
+services:
+  forwarder:
+    build: .
+    privileged: true
+    restart: unless-stopped
+    logging: *logging
+    volumes:
+      - ./web:/app/web                 # forwarder writes web/packets.json here
+      - ./state:/app/state             # learned DevAddr of our device (survives restarts)
+    environment:
+      GATEWAY_EUI: "${GATEWAY_EUI:?set GATEWAY_EUI in .env}"
+      DEVEUIS: "${DEVEUIS:-}"          # only forward these devices (comma list; empty = all devices)
+      TTN_SERVER: "${TTN_SERVER:-eu1.cloud.thethings.network}"
+      FREQS: "${FREQS:-868.3}"         # listen on 868.3 MHz only
+      SFS: "${SFS:-7}"                 # SF7 only: CAD cycle over all channels must stay near the SF7 preamble (12.5 ms)
+      TX_OFFSET_US: "${TX_OFFSET_US:--3000}"
+
+  # packet viewer: http://<pi-ip>:8080  (static files only, no access to the radio)
+  viewer:
+    image: python:3.11-slim-bookworm
+    command: python -m http.server 8080 --directory /web
+    volumes:
+      - ./web:/web:ro
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+    logging: *logging

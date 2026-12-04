@@ -1,0 +1,8 @@
+.env
+state/
+web/packets.json
+web/packets.json.tmp
+__pycache__/
+*.log
+*.tgz
+backups/
